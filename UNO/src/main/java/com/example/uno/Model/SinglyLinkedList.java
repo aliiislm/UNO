@@ -23,6 +23,7 @@ public class SinglyLinkedList<T> implements Comparator<T> {
             tail = newNode;
         }
         this.size++;
+        sort(this);
     }
 
     public T removeAt(int index) {
