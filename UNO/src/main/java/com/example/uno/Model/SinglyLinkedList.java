@@ -1,6 +1,8 @@
 package com.example.uno.Model;
 
-public class SinglyLinkedList<T> {
+import java.util.Comparator;
+
+public class SinglyLinkedList<T> implements Comparator<T> {
     private Node head;
     private Node tail;
     private int size;
@@ -85,5 +87,97 @@ public class SinglyLinkedList<T> {
         temp.setNext(null);
         this.size--;
         return temp.getData();
+    }
+
+    public void sort(Comparator<T> comparator) {
+        if (head == null || head.getNext() == null) {
+            return;
+        }
+        head = mergeSort(head, comparator);
+        tail = head;
+        while (tail.getNext() != null) {
+            tail = tail.getNext();
+        }
+    }
+
+    @Override
+    public int compare(T o1, T o2) {
+        Card c1 = (Card) o1;
+        Card c2 = (Card) o2;
+
+        int colorComparison = c1.getColor().compareTo(c2.getColor());
+        if (colorComparison != 0) {
+            return colorComparison;
+        }
+
+        int typeComparison = c1.getType().compareTo(c2.getType());
+        if (typeComparison != 0) {
+            return typeComparison;
+        }
+
+        return Integer.compare(c1.getNumber(), c2.getNumber());
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return true;
+    }
+
+    public Node<T> getHead(){
+        return this.head;
+    }
+
+    public int getSize(){
+        return this.size;
+    }
+
+    public boolean isEmpty(){
+        if(this.size == 0) return true;
+        return false;
+    }
+
+    private Node<T> merge(Node<T> left, Node<T> right, Comparator<T> comparator) {
+        Node<T> dummy = new Node<>(null);
+        Node<T> current = dummy;
+
+        while (left != null && right != null) {
+            if (comparator.compare(left.getData(), right.getData()) <= 0) {
+                current.setNext(left);;
+                left = left.getNext();
+            }
+            else {
+                current.setNext(right);
+                right = right.getNext();
+            }
+            current = current.getNext();
+        }
+        if (left != null) {
+            current.setNext(left);
+        }
+        if (right != null) {
+            current.setNext(right);
+        }
+        return dummy.getNext();
+    }
+
+    private Node<T> mergeSort(Node<T> head, Comparator<T> comparator) {
+        if (head == null || head.getNext() == null) {
+            return head;
+        }
+        Node<T> slow = head;
+        Node<T> fast = head.getNext();
+
+        while (fast != null && fast.getNext() != null) {
+            slow = slow.getNext();
+            fast = fast.getNext().getNext();
+        }
+
+        Node<T> right = slow.getNext();
+        slow.setNext(null);
+
+        Node<T> leftSorted = mergeSort(head, comparator);
+        Node<T> rightSorted = mergeSort(right, comparator);
+
+        return merge(leftSorted, rightSorted, comparator);
     }
 }
