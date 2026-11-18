@@ -25,6 +25,7 @@ public class CustomQueue<T> {
     }
 
     public T dequeue(){
+        if(head == null) return null;
         Node<T> temp = head;
         head = head.getNext();
         temp.setNext(null);
@@ -33,6 +34,7 @@ public class CustomQueue<T> {
     }
 
     public T peek(){
+        if(head == null) return null;
         return this.head.getData();
     }
 
