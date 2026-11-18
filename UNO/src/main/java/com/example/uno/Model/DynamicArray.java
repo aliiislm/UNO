@@ -13,7 +13,7 @@ public class DynamicArray<T> {
 
     public void resize() {
         capacity *= 2;
-        T[] newArray = (T[]) new Object[][capacity];
+        T[] newArray = (T[]) new Object[capacity];
         for (int i = 0; i < size; i++) {
             newArray[i] = array[i];
         }
