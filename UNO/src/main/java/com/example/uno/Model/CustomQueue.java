@@ -1,0 +1,46 @@
+package com.example.uno.Model;
+
+public class CustomQueue<T> {
+    private Node<T> head;
+    private Node<T> tail;
+    private int size;
+
+    public CustomQueue(){
+        this.head = null;
+        this.tail = null;
+        this.size = 0;
+    }
+
+    public void enqueue(T data){
+        Node<T> node = new Node<T>(data);
+        if(size == 0){
+            head = node;
+            tail = node;
+        }
+        else{
+            tail.setNext(node);
+            tail = node;
+        }
+        this.size++;
+    }
+
+    public T dequeue(){
+        Node<T> temp = head;
+        head = head.getNext();
+        temp.setNext(null);
+        this.size--;
+        return temp.getData();
+    }
+
+    public T peek(){
+        return this.head.getData();
+    }
+
+    public boolean isEmpty(){
+        return size == 0;
+    }
+
+    public int size(){
+        return this.size;
+    }
+}
