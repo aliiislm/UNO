@@ -1,4 +1,4 @@
-package com.example.uno.Model;
+package com.example.uno.Model.DataStructures;
 
 public class Node<T> {
     private T data;

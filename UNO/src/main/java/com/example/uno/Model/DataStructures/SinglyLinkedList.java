@@ -1,4 +1,6 @@
-package com.example.uno.Model;
+package com.example.uno.Model.DataStructures;
+
+import com.example.uno.Model.Card;
 
 import java.util.Comparator;
 

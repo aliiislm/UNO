@@ -1,5 +1,7 @@
 package com.example.uno.Model;
 
+import com.example.uno.Model.DataStructures.SinglyLinkedList;
+
 public abstract class Player {
     private Account account;
     private String name;

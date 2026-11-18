@@ -1,4 +1,4 @@
-package com.example.uno.Model;
+package com.example.uno.Model.DataStructures;
 
 public class DynamicArray<T> {
     private T[] array;
