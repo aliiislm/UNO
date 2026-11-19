@@ -5,44 +5,46 @@ public class CustomQueue<T> {
     private Node<T> tail;
     private int size;
 
-    public CustomQueue(){
+    public CustomQueue() {
         this.head = null;
         this.tail = null;
         this.size = 0;
     }
 
-    public void enqueue(T data){
-        Node<T> node = new Node<T>(data);
-        if(size == 0){
+    public void enqueue(T data) {
+        Node<T> node = new Node<>(data);
+        if (size == 0) {
             head = node;
             tail = node;
-        }
-        else{
+        } else {
             tail.setNext(node);
             tail = node;
         }
         this.size++;
     }
 
-    public T dequeue(){
-        if(head == null) return null;
+    public T dequeue() {
+        if (head == null) return null;
         Node<T> temp = head;
         head = head.getNext();
+        if (head == null) {
+            tail = null;
+        }
         temp.setNext(null);
         this.size--;
         return temp.getData();
     }
 
-    public T peek(){
-        if(head == null) return null;
+    public T peek() {
+        if (head == null) return null;
         return this.head.getData();
     }
 
-    public boolean isEmpty(){
+    public boolean isEmpty() {
         return size == 0;
     }
 
-    public int size(){
+    public int size() {
         return this.size;
     }
 }

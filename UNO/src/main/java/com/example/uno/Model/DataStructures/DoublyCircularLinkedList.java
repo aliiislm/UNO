@@ -11,67 +11,99 @@ public class DoublyCircularLinkedList<T> {
         this.size = 0;
     }
 
+    public void addLast(T data) {
+        addLast(new Node<>(data));
+    }
+
     public void addLast(Node<T> n) {
+        if (n == null) {
+            return;
+        }
         if (size == 0) {
             head = n;
             tail = n;
-        } else if (size == 1) {
-            head.setNext(n);
-            n.setPrevious(head);
-            n.setNext(head);
-            head.setPrevious(n);
-            tail = n;
+            n.setNext(n);
+            n.setPrevious(n);
         } else {
-            head.setPrevious(n);
+            n.setPrevious(tail);
             n.setNext(head);
             tail.setNext(n);
-            n.setPrevious(tail);
+            head.setPrevious(n);
             tail = n;
         }
         size++;
     }
 
     public T removeAt(int index) {
+        if (index < 0 || index >= this.size) {
+            return null;
+        }
         if (index == 0) {
             return removeFirst();
-        } else if (index == this.size - 1) {
-            return removeLast();
-        } else {
-            Node<T> current = head;
-            for (int i = 0; i < this.size; i++) {
-                if (i == index){
-                    Node<T> temp = current;
-                    current.getPrevious().setNext(current.getNext());
-                    current.getNext().setPrevious(current.getPrevious());
-                    current.setPrevious(null);
-                    current.setNext(null);
-                    this.size--;
-                    return temp.getData();
-                }
-            }
         }
-        return null;
+        if (index == this.size - 1) {
+            return removeLast();
+        }
+        Node<T> current = head;
+        for (int i = 0; i < index; i++) {
+            current = current.getNext();
+        }
+        T data = current.getData();
+        current.getPrevious().setNext(current.getNext());
+        current.getNext().setPrevious(current.getPrevious());
+        current.setPrevious(null);
+        current.setNext(null);
+        this.size--;
+        return data;
     }
 
     private T removeFirst() {
+        if (this.size == 0) {
+            return null;
+        }
         Node<T> temp = head;
-        head.getPrevious().setNext(head.getNext());
-        head.getNext().setPrevious(head.getPrevious());
-        head = head.getNext();
+        T data = temp.getData();
+        if (this.size == 1) {
+            head = null;
+            tail = null;
+        } else {
+            head = head.getNext();
+            head.setPrevious(tail);
+            tail.setNext(head);
+        }
         temp.setPrevious(null);
         temp.setNext(null);
         this.size--;
-        return temp.getData();
+        return data;
     }
 
     private T removeLast() {
+        if (this.size == 0) return null;
         Node<T> temp = tail;
-        tail.getPrevious().setNext(tail.getNext());
-        tail.getNext().setPrevious(tail.getPrevious());
-        tail = tail.getPrevious();
+        T data = temp.getData();
+        if (this.size == 1) {
+            head = null;
+            tail = null;
+        } else {
+            tail = tail.getPrevious();
+            tail.setNext(head);
+            head.setPrevious(tail);
+        }
         temp.setPrevious(null);
         temp.setNext(null);
         this.size--;
-        return temp.getData();
+        return data;
+    }
+
+    public Node<T> getHead() {
+        return head;
+    }
+
+    public int size() {
+        return this.size;
+    }
+
+    public boolean isEmpty() {
+        return size == 0;
     }
 }

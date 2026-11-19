@@ -1,18 +1,16 @@
 package com.example.uno.Model.DataStructures;
 
-import com.example.uno.Model.Card;
-
 import java.util.Comparator;
 
-public class SinglyLinkedList<T> implements Comparator<T> {
-    private Node head;
-    private Node tail;
+public class SinglyLinkedList<T> {
+    private Node<T> head;
+    private Node<T> tail;
     private int size;
 
     public SinglyLinkedList() {
         this.head = null;
         this.tail = null;
-        size = 0;
+        this.size = 0;
     }
 
     public void addLast(T data) {
@@ -25,117 +23,95 @@ public class SinglyLinkedList<T> implements Comparator<T> {
             tail = newNode;
         }
         this.size++;
-        sort(this);
     }
 
     public T removeAt(int index) {
-        if (size == 0) {
+        if (size == 0 || index < 0 || index >= size) {
             return null;
-        } else {
-            if (index == 0) {
-                return removeFirst();
-            } else if (index == size - 1) {
-                return removeLast();
-            } else {
-                int size = this.size;
-                Node<T> current = head;
-                for (int i = 0; i < size; i++) {
-                    if (i == index - 1) {
-                        Node<T> temp = current.getNext();
-                        current.setNext(current.getNext().getNext());
-                        temp.setNext(null);
-                        this.size--;
-                        return temp.getData();
-                    }
-                    current = current.getNext();
-                }
-            }
         }
-        return null;
+        if (index == 0) {
+            return removeFirst();
+        }
+        if (index == size - 1) {
+            return removeLast();
+        }
+        Node<T> current = head;
+        for (int i = 0; i < index - 1; i++) {
+            current = current.getNext();
+        }
+        Node<T> target = current.getNext();
+        current.setNext(target.getNext());
+        target.setNext(null);
+        this.size--;
+        return target.getData();
     }
 
     public T get(int index) {
+        if (index < 0 || index >= this.size) {
+            return null;
+        }
         Node<T> current = head;
-        for (int i = 0; i < this.size; i++) {
-            if(i == index){
-                return current.getData();
-            }
+        for (int i = 0; i < index; i++) {
             current = current.getNext();
         }
-        return null;
+        return current.getData();
     }
 
     private T removeLast() {
         if (size == 0) return null;
-
-        Node<T> current = head;
-        while (current != tail) {
-            if (current.getNext() == tail) {
-                Node<T> temp = current.getNext();
-                tail = current;
-                tail.setNext(null);
-                this.size--;
-                return temp.getData();
+        T data = tail.getData();
+        if (size == 1) {
+            head = null;
+            tail = null;
+        } else {
+            Node<T> current = head;
+            while (current.getNext() != tail) {
+                current = current.getNext();
             }
-            current = current.getNext();
+            current.setNext(null);
+            tail = current;
         }
-        return null;
+        this.size--;
+        return data;
     }
 
     private T removeFirst() {
-        if (size == 0) return null;
-
+        if (size == 0) {
+            return null;
+        }
         Node<T> temp = head;
+        T data = temp.getData();
         head = head.getNext();
+        if (head == null) {
+            tail = null;
+        }
         temp.setNext(null);
         this.size--;
-        return temp.getData();
+        return data;
     }
 
     public void sort(Comparator<T> comparator) {
-        if (head == null || head.getNext() == null) {
+        if (comparator == null || head == null || head.getNext() == null) {
             return;
         }
         head = mergeSort(head, comparator);
-        tail = head;
-        while (tail.getNext() != null) {
-            tail = tail.getNext();
+        Node<T> runner = head;
+        while (runner.getNext() != null) {
+            runner = runner.getNext();
         }
+        tail = runner;
     }
 
-    @Override
-    public int compare(T o1, T o2) {
-        Card c1 = (Card) o1;
-        Card c2 = (Card) o2;
-
-        int colorComparison = c1.getColor().compareTo(c2.getColor());
-        if (colorComparison != 0) {
-            return colorComparison;
-        }
-
-        int typeComparison = c1.getType().compareTo(c2.getType());
-        if (typeComparison != 0) {
-            return typeComparison;
-        }
-        return Integer.compare(c1.getValue(), c2.getValue());
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        return true;
-    }
-
-    public Node<T> getHead(){
+    public Node<T> getHead() {
         return this.head;
     }
 
-    public int getSize(){
+    public int getSize() {
         return this.size;
     }
 
-    public boolean isEmpty(){
-        if(this.size == 0) return true;
-        return false;
+    public boolean isEmpty() {
+        return this.size == 0;
     }
 
     private Node<T> merge(Node<T> left, Node<T> right, Comparator<T> comparator) {
@@ -146,8 +122,7 @@ public class SinglyLinkedList<T> implements Comparator<T> {
             if (comparator.compare(left.getData(), right.getData()) <= 0) {
                 current.setNext(left);
                 left = left.getNext();
-            }
-            else {
+            } else {
                 current.setNext(right);
                 right = right.getNext();
             }
@@ -159,7 +134,9 @@ public class SinglyLinkedList<T> implements Comparator<T> {
         if (right != null) {
             current.setNext(right);
         }
-        return dummy.getNext();
+        Node<T> result = dummy.getNext();
+        dummy.setNext(null);
+        return result;
     }
 
     private Node<T> mergeSort(Node<T> head, Comparator<T> comparator) {
