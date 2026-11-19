@@ -117,8 +117,7 @@ public class SinglyLinkedList<T> implements Comparator<T> {
         if (typeComparison != 0) {
             return typeComparison;
         }
-
-        return Integer.compare(c1.getNumber(), c2.getNumber());
+        return Integer.compare(c1.getValue(), c2.getValue());
     }
 
     @Override
@@ -145,7 +144,7 @@ public class SinglyLinkedList<T> implements Comparator<T> {
 
         while (left != null && right != null) {
             if (comparator.compare(left.getData(), right.getData()) <= 0) {
-                current.setNext(left);;
+                current.setNext(left);
                 left = left.getNext();
             }
             else {
