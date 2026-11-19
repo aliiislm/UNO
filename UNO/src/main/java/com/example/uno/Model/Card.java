@@ -27,11 +27,15 @@ public class Card {
         this.color = color;
     }
 
-    public int getNumber() {
+    public int getValue() {
         return value;
     }
 
-    public void setNumber(int value) {
+    public void setValue(int value) {
         this.value = value;
+    }
+
+    public boolean isWild(){
+        return this.type.isWild();
     }
 }
