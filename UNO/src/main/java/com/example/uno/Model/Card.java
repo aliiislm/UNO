@@ -35,7 +35,21 @@ public class Card {
         this.value = value;
     }
 
-    public boolean isWild(){
+    public boolean isWild() {
         return this.type.isWild();
+    }
+
+    @Override
+    public String toString() {
+        if (type == CardType.NUMBER) {
+            return color + " " + value;
+        }
+        if (type == CardType.WILD) {
+            return color == Color.NONE ? "WILD" : "WILD (" + color + ")";
+        }
+        if (type == CardType.WILD_DRAW_FOUR) {
+            return color == Color.NONE ? "WILD DRAW FOUR (+4)" : "WILD DRAW FOUR (" + color + ")";
+        }
+        return color + " " + type;
     }
 }
