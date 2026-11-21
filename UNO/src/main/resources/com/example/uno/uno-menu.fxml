@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane fx:id="menuRoot"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.example.uno.View.UnoMenuController"
+            prefWidth="960" prefHeight="680"
+            style="-fx-background-color: linear-gradient(to bottom right, #141e30, #243b55);">
+    <padding>
+        <Insets top="20" right="24" bottom="20" left="24"/>
+    </padding>
+
+    <top>
+        <VBox spacing="8"
+              style="-fx-background-color: rgba(255, 255, 255, 0.08); -fx-background-radius: 14; -fx-border-color: rgba(255, 222, 89, 0.45); -fx-border-width: 1.5; -fx-border-radius: 14;">
+            <padding>
+                <Insets top="14" right="18" bottom="14" left="18"/>
+            </padding>
+            <Label text="UNO - DATA STRUCTURES ARENA"
+                   style="-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #ffde59;">
+                <effect>
+                    <DropShadow radius="8" offsetX="0" offsetY="2" color="#000000aa"/>
+                </effect>
+            </Label>
+            <Label fx:id="statusLabel"
+                   text="Welcome! Register a new account or log in to start."
+                   style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #80deea;"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox fx:id="centerContainer" alignment="CENTER" spacing="18">
+            <padding>
+                <Insets top="18" right="0" bottom="0" left="0"/>
+            </padding>
+
+            <HBox fx:id="authBox" alignment="CENTER" spacing="22">
+                <VBox fx:id="registerCard" prefWidth="360" spacing="10"
+                      style="-fx-background-color: rgba(229, 57, 53, 0.22); -fx-background-radius: 14; -fx-border-color: #ff6e6e; -fx-border-width: 1.5; -fx-border-radius: 14;">
+                    <padding>
+                        <Insets top="16" right="16" bottom="16" left="16"/>
+                    </padding>
+                    <Label text="Create Account"
+                           style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #ff8a80;"/>
+                    <TextField fx:id="regUsernameField"
+                               promptText="Username (no spaces)"
+                               style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-padding: 8;"/>
+                    <PasswordField fx:id="regPasswordField"
+                                   promptText="Password (min 4 characters)"
+                                   style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-padding: 8;"/>
+                    <TextField fx:id="regDisplayNameField"
+                               promptText="Display Name"
+                               style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-padding: 8;"/>
+                    <Button text="Register &amp; Play"
+                            maxWidth="Infinity"
+                            onAction="#handleRegister"
+                            style="-fx-background-color: linear-gradient(to right, #ff512f, #dd2476); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 10; -fx-padding: 9 14 9 14; -fx-cursor: hand;"/>
+                </VBox>
+
+                <VBox fx:id="loginCard" prefWidth="360" spacing="10"
+                      style="-fx-background-color: rgba(30, 136, 229, 0.22); -fx-background-radius: 14; -fx-border-color: #64b5f6; -fx-border-width: 1.5; -fx-border-radius: 14;">
+                    <padding>
+                        <Insets top="16" right="16" bottom="16" left="16"/>
+                    </padding>
+                    <Label text="Player Login"
+                           style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #90caf9;"/>
+                    <TextField fx:id="loginUsernameField"
+                               promptText="Username"
+                               style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-padding: 8;"/>
+                    <PasswordField fx:id="loginPasswordField"
+                                   promptText="Password"
+                                   style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-padding: 8;"/>
+                    <Button text="Login"
+                            maxWidth="Infinity"
+                            onAction="#handleLogin"
+                            style="-fx-background-color: linear-gradient(to right, #36d1dc, #5b86e5); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 10; -fx-padding: 9 14 9 14; -fx-cursor: hand;"/>
+                </VBox>
+            </HBox>
+
+            <HBox fx:id="mainMenuBox" spacing="20" alignment="TOP_CENTER" visible="false" managed="false">
+                <VBox prefWidth="420" spacing="10"
+                      style="-fx-background-color: rgba(251, 192, 45, 0.16); -fx-background-radius: 14; -fx-border-color: #ffd54f; -fx-border-width: 1.5; -fx-border-radius: 14;">
+                    <padding>
+                        <Insets top="16" right="16" bottom="16" left="16"/>
+                    </padding>
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <Label text="Leaderboard"
+                               style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #ffde59;"/>
+                        <Button text="Refresh"
+                                onAction="#handleRefreshLeaderboard"
+                                style="-fx-background-color: #fbc02d; -fx-text-fill: #1a1a1a; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 5 12 5 12; -fx-cursor: hand;"/>
+                        <Button text="Logout"
+                                onAction="#handleLogout"
+                                style="-fx-background-color: #e53935; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 5 12 5 12; -fx-cursor: hand;"/>
+                    </HBox>
+                    <TextArea fx:id="leaderboardArea"
+                              editable="false"
+                              prefRowCount="11"
+                              style="-fx-control-inner-background: #102027; -fx-text-fill: #f1f8e9; -fx-font-family: 'Consolas', 'Monospace'; -fx-font-size: 12px; -fx-background-radius: 10;"/>
+                </VBox>
+
+                <VBox prefWidth="440" spacing="11"
+                      style="-fx-background-color: rgba(67, 160, 71, 0.22); -fx-background-radius: 14; -fx-border-color: #81c784; -fx-border-width: 1.5; -fx-border-radius: 14;">
+                    <padding>
+                        <Insets top="16" right="16" bottom="16" left="16"/>
+                    </padding>
+                    <Label text="Match Setup (2 to 10 Players)"
+                           style="-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #a5d6a7;"/>
+
+                    <HBox spacing="12" alignment="CENTER_LEFT">
+                        <Label text="Extra Humans:"
+                               style="-fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
+                        <Spinner fx:id="extraHumansSpinner" prefWidth="80"/>
+                        <Label text="Bots:"
+                               style="-fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
+                        <Spinner fx:id="botsSpinner" prefWidth="80"/>
+                    </HBox>
+
+                    <TextField fx:id="extraHumanUsernamesField"
+                               promptText="Extra human usernames comma-separated (optional)"
+                               style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-padding: 8;"/>
+
+                    <HBox spacing="12" alignment="CENTER_LEFT">
+                        <Label text="Win Mode:"
+                               style="-fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
+                        <ComboBox fx:id="modeComboBox" prefWidth="120"/>
+                        <Label text="Limit:"
+                               style="-fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
+                        <TextField fx:id="limitField" text="500" prefWidth="90"
+                                   style="-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-padding: 6;"/>
+                    </HBox>
+
+                    <Button text="Start UNO Match"
+                            maxWidth="Infinity"
+                            onAction="#handleStartGame"
+                            style="-fx-background-color: linear-gradient(to right, #00b09b, #96c93d); -fx-text-fill: #111111; -fx-font-weight: bold; -fx-font-size: 14px; -fx-background-radius: 10; -fx-padding: 10 16 10 16; -fx-cursor: hand;"/>
+                </VBox>
+            </HBox>
+        </VBox>
+    </center>
+</BorderPane>

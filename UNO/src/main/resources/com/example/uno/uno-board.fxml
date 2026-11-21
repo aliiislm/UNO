@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane fx:id="boardRoot"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.example.uno.View.UnoBoardController"
+            prefWidth="1040" prefHeight="740"
+            style="-fx-background-color: radial-gradient(center 50% 45%, radius 75%, #1e6f43, #0c351e);">
+    <padding>
+        <Insets top="14" right="18" bottom="14" left="18"/>
+    </padding>
+
+    <top>
+        <VBox spacing="8"
+              style="-fx-background-color: rgba(0, 0, 0, 0.35); -fx-background-radius: 12; -fx-border-color: rgba(255, 222, 89, 0.35); -fx-border-radius: 12; -fx-border-width: 1;">
+            <padding>
+                <Insets top="10" right="14" bottom="10" left="14"/>
+            </padding>
+            <HBox alignment="CENTER_LEFT" spacing="16">
+                <Label fx:id="roundTitleLabel"
+                       text="ROUND #1"
+                       style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #ffde59;"/>
+                <Label fx:id="turnDirectionLabel"
+                       text="Direction: CLOCKWISE"
+                       style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #80deea;"/>
+                <Label fx:id="deckCountLabel"
+                       text="Deck: 0"
+                       style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #ffffff;"/>
+                <Label fx:id="penaltyLabel"
+                       text="Penalty: 0"
+                       style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #ff8a80;"/>
+            </HBox>
+            <HBox fx:id="playersStrip" spacing="10" alignment="CENTER_LEFT"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox alignment="CENTER" spacing="12">
+            <padding>
+                <Insets top="12" right="0" bottom="8" left="0"/>
+            </padding>
+
+            <HBox alignment="CENTER" spacing="36">
+                <VBox alignment="CENTER" spacing="6">
+                    <Label text="DRAW PILE"
+                           style="-fx-text-fill: #e0f2f1; -fx-font-weight: bold; -fx-font-size: 12px;"/>
+                    <StackPane fx:id="deckContainer" prefWidth="96" prefHeight="144"/>
+                </VBox>
+
+                <VBox alignment="CENTER" spacing="6">
+                    <Label text="DISCARD PILE"
+                           style="-fx-text-fill: #e0f2f1; -fx-font-weight: bold; -fx-font-size: 12px;"/>
+                    <StackPane fx:id="discardContainer" prefWidth="96" prefHeight="144"/>
+                </VBox>
+
+                <VBox alignment="CENTER" spacing="8"
+                      style="-fx-background-color: rgba(0, 0, 0, 0.35); -fx-background-radius: 12; -fx-padding: 12; -fx-border-color: rgba(255, 255, 255, 0.25); -fx-border-radius: 12;">
+                    <Label text="ACTIVE COLOR"
+                           style="-fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 12px;"/>
+                    <Label fx:id="activeColorBadge"
+                           text="NONE"
+                           style="-fx-background-color: #455a64; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 14px; -fx-background-radius: 8; -fx-padding: 6 14 6 14;"/>
+                    <Label fx:id="currentTurnLabel"
+                           text="Turn: -"
+                           style="-fx-text-fill: #ffde59; -fx-font-weight: bold; -fx-font-size: 13px;"/>
+                </VBox>
+            </HBox>
+
+            <HBox fx:id="colorPickerBox"
+                  alignment="CENTER"
+                  spacing="10"
+                  visible="false"
+                  managed="false"
+                  style="-fx-background-color: rgba(0, 0, 0, 0.55); -fx-background-radius: 10; -fx-padding: 8;">
+                <Label text="Pick Wild Color:"
+                       style="-fx-text-fill: #ffffff; -fx-font-weight: bold;"/>
+                <Button text="RED"
+                        onAction="#handlePickRed"
+                        style="-fx-background-color: #e53935; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 6 12 6 12; -fx-cursor: hand;"/>
+                <Button text="BLUE"
+                        onAction="#handlePickBlue"
+                        style="-fx-background-color: #1e88e5; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 6 12 6 12; -fx-cursor: hand;"/>
+                <Button text="GREEN"
+                        onAction="#handlePickGreen"
+                        style="-fx-background-color: #43a047; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 6 12 6 12; -fx-cursor: hand;"/>
+                <Button text="YELLOW"
+                        onAction="#handlePickYellow"
+                        style="-fx-background-color: #fbc02d; -fx-text-fill: #111111; -fx-font-weight: bold; -fx-background-radius: 8; -fx-padding: 6 12 6 12; -fx-cursor: hand;"/>
+            </HBox>
+
+            <HBox alignment="CENTER" spacing="12">
+                <Button text="Draw Card"
+                        onAction="#handleDrawAction"
+                        style="-fx-background-color: linear-gradient(to bottom, #36d1dc, #5b86e5); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 9; -fx-padding: 8 14 8 14; -fx-cursor: hand;"/>
+                <Button text="Play Drawn"
+                        onAction="#handlePlayDrawnAction"
+                        style="-fx-background-color: linear-gradient(to bottom, #00b09b, #96c93d); -fx-text-fill: #111111; -fx-font-weight: bold; -fx-background-radius: 9; -fx-padding: 8 14 8 14; -fx-cursor: hand;"/>
+                <Button text="Pass Turn"
+                        onAction="#handlePassAction"
+                        style="-fx-background-color: linear-gradient(to bottom, #f7971e, #ffd200); -fx-text-fill: #111111; -fx-font-weight: bold; -fx-background-radius: 9; -fx-padding: 8 14 8 14; -fx-cursor: hand;"/>
+                <Button text="Use Draw Machine"
+                        onAction="#handleUseMachineAction"
+                        style="-fx-background-color: linear-gradient(to bottom, #ff512f, #dd2476); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 9; -fx-padding: 8 14 8 14; -fx-cursor: hand;"/>
+            </HBox>
+
+            <ScrollPane fitToWidth="true"
+                        prefHeight="162"
+                        style="-fx-background: rgba(0, 0, 0, 0.25); -fx-background-color: rgba(0, 0, 0, 0.25); -fx-border-color: rgba(255, 255, 255, 0.20); -fx-border-radius: 10;">
+                <FlowPane fx:id="handPane" hgap="10" vgap="10">
+                    <padding>
+                        <Insets top="8" right="10" bottom="8" left="10"/>
+                    </padding>
+                </FlowPane>
+            </ScrollPane>
+        </VBox>
+    </center>
+
+    <bottom>
+        <VBox spacing="8"
+              style="-fx-background-color: rgba(0, 0, 0, 0.40); -fx-background-radius: 12; -fx-padding: 10;">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="Cheat:"
+                       style="-fx-text-fill: #ffde59; -fx-font-weight: bold;"/>
+                <ComboBox fx:id="cheatTypeCombo" prefWidth="145"/>
+                <ComboBox fx:id="cheatColorCombo" prefWidth="105"/>
+                <TextField fx:id="cheatValueField" text="7" prefWidth="50"/>
+                <Button text="cheat_give"
+                        onAction="#handleCheatGive"
+                        style="-fx-background-color: #546e7a; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                <Button text="cheat_top"
+                        onAction="#handleCheatTop"
+                        style="-fx-background-color: #546e7a; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                <Button text="cheat_empty_deck"
+                        onAction="#handleCheatEmptyDeck"
+                        style="-fx-background-color: #546e7a; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                <Button text="cheat_win_round"
+                        onAction="#handleCheatWinRound"
+                        style="-fx-background-color: #d84315; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;"/>
+            </HBox>
+            <TextArea fx:id="logArea"
+                      editable="false"
+                      prefRowCount="3"
+                      style="-fx-control-inner-background: #0d1b14; -fx-text-fill: #e8f5e9; -fx-font-family: 'Consolas', 'Monospace'; -fx-font-size: 12px;"/>
+        </VBox>
+    </bottom>
+</BorderPane>

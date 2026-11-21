@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.StackPane?>
+
+<StackPane fx:id="cardRoot"
+           xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.example.uno.View.CardController"
+           onMouseClicked="#handleCardClick"
+           prefWidth="96" prefHeight="144"
+           minWidth="96" minHeight="144"
+           maxWidth="96" maxHeight="144"
+           style="-fx-background-color: transparent; -fx-background-radius: 12; -fx-border-color: transparent; -fx-border-width: 3; -fx-border-radius: 12; -fx-cursor: hand;">
+    <effect>
+        <DropShadow radius="7" offsetX="0" offsetY="3" color="#00000088"/>
+    </effect>
+    <padding>
+        <Insets top="2" right="2" bottom="2" left="2"/>
+    </padding>
+
+    <ImageView fx:id="cardImageView"
+               fitWidth="88"
+               fitHeight="136"
+               preserveRatio="false"
+               smooth="true"/>
+</StackPane>
