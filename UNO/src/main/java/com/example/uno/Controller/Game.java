@@ -2,6 +2,7 @@ package com.example.uno.Controller;
 
 import com.example.uno.Model.Account;
 import com.example.uno.Model.BotPlayer;
+import com.example.uno.Model.GeminiBotPlayer;
 import com.example.uno.Model.HumanPlayer;
 import com.example.uno.Model.Player;
 
@@ -41,6 +42,10 @@ public class Game {
     }
 
     public static Player[] buildPlayers(Account[] humanAccounts, int botCount) {
+        return buildPlayers(humanAccounts, botCount, false, null);
+    }
+
+    public static Player[] buildPlayers(Account[] humanAccounts, int botCount, boolean useGemini, GeminiBotClient geminiClient) {
         int humanCount = humanAccounts != null ? humanAccounts.length : 0;
         int bots = Math.max(0, botCount);
         int total = humanCount + bots;
@@ -52,8 +57,13 @@ public class Game {
         for (int i = 0; i < humanCount; i++) {
             roster[idx++] = new HumanPlayer(humanAccounts[i]);
         }
+        boolean enableAi = useGemini && geminiClient != null && geminiClient.isConfigured();
         for (int b = 1; b <= bots; b++) {
-            roster[idx++] = new BotPlayer("Bot_" + b);
+            if (enableAi) {
+                roster[idx++] = new GeminiBotPlayer("GeminiBot_" + b, geminiClient, true);
+            } else {
+                roster[idx++] = new BotPlayer("Bot_" + b);
+            }
         }
         return roster;
     }
