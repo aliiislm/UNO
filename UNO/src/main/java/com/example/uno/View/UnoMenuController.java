@@ -1,11 +1,13 @@
 package com.example.uno.View;
 
 import com.example.uno.Controller.Game;
+import com.example.uno.Controller.GeminiBotClient;
 import com.example.uno.Controller.Leaderboard;
 import com.example.uno.Model.Account;
 import com.example.uno.Model.DataStructures.DynamicArray;
 import com.example.uno.Model.Player;
 import javafx.fxml.FXML;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -67,9 +69,20 @@ public class UnoMenuController {
     @FXML
     private TextField limitField;
 
+    @FXML
+    private CheckBox useGeminiCheckBox;
+
+    @FXML
+    private PasswordField geminiApiKeyField;
+
     private Leaderboard leaderboard;
     private Account currentUser;
     private GameStartListener gameStartListener;
+    private GeminiBotClient geminiBotClient;
+
+    public UnoMenuController() {
+        this.geminiBotClient = new GeminiBotClient();
+    }
 
     @FXML
     public void initialize() {
@@ -82,6 +95,12 @@ public class UnoMenuController {
         if (modeComboBox != null) {
             modeComboBox.getItems().addAll("score", "rounds");
             modeComboBox.setValue("score");
+        }
+        if (useGeminiCheckBox != null) {
+            useGeminiCheckBox.setSelected(false);
+        }
+        if (geminiApiKeyField != null && geminiBotClient != null && geminiBotClient.isConfigured()) {
+            geminiApiKeyField.setText(geminiBotClient.getApiKey());
         }
         refreshView();
     }
@@ -234,7 +253,22 @@ public class UnoMenuController {
             humanAccounts[i + 1] = existing;
         }
 
-        Player[] roster = Game.buildPlayers(humanAccounts, botCount);
+        boolean wantGemini = (useGeminiCheckBox != null) && useGeminiCheckBox.isSelected();
+        String enteredKey = (geminiApiKeyField != null && geminiApiKeyField.getText() != null)
+                ? geminiApiKeyField.getText().trim()
+                : "";
+        if (!enteredKey.isEmpty()) {
+            geminiBotClient.setApiKey(enteredKey);
+        } else if (!wantGemini) {
+            geminiBotClient.setApiKey("");
+        }
+
+        if (wantGemini && !geminiBotClient.isConfigured()) {
+            statusLabel.setText("Enter a Gemini API key or set GEMINI_API_KEY to enable Gemini AI bots.");
+            return;
+        }
+
+        Player[] roster = Game.buildPlayers(humanAccounts, botCount, wantGemini, geminiBotClient);
         String mode = modeComboBox.getValue();
         Game game = new Game(roster, mode, limit);
         game.startGame();
