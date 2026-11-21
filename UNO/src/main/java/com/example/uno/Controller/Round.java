@@ -5,11 +5,13 @@ import com.example.uno.Model.Card;
 import com.example.uno.Model.CardType;
 import com.example.uno.Model.Color;
 import com.example.uno.Model.DataStructures.CustomQueue;
+import com.example.uno.Model.DataStructures.Node;
 import com.example.uno.Model.DataStructures.SinglyLinkedList;
 import com.example.uno.Model.HumanPlayer;
 import com.example.uno.Model.Player;
 import com.example.uno.Model.PlayerAction;
 import com.example.uno.Model.RoundState;
+import java.util.Comparator;
 
 public class Round {
     private static Color[] MAIN_COLORS = {Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE};
@@ -21,8 +23,10 @@ public class Round {
     private PenaltyManager penaltyManager;
     private ScoreManager scoreManager;
     private DrawMachine drawMachine;
+    private Comparator<Card> cardComparator;
     private Color activeColor;
     private int drawnCardIndex;
+    private Card drawnCardRef;
     private boolean awaitingColorChoice;
     private boolean openingWildChoice;
     private Card pendingWildCard;
@@ -41,8 +45,10 @@ public class Round {
         this.penaltyManager = penaltyManager;
         this.scoreManager = scoreManager;
         this.drawMachine = drawMachine;
+        this.cardComparator = buildCardComparator();
         this.activeColor = Color.NONE;
         this.drawnCardIndex = -1;
+        this.drawnCardRef = null;
         this.awaitingColorChoice = false;
         this.openingWildChoice = false;
         this.pendingWildCard = null;
@@ -51,8 +57,95 @@ public class Round {
         this.statusMessage = "";
     }
 
+    private Comparator<Card> buildCardComparator() {
+        return new Comparator<Card>() {
+            @Override
+            public int compare(Card c1, Card c2) {
+                if (c1 == c2) {
+                    return 0;
+                }
+                if (c1 == null) {
+                    return 1;
+                }
+                if (c2 == null) {
+                    return -1;
+                }
+                int colorCmp = colorOrder(c1.getColor()) - colorOrder(c2.getColor());
+                if (colorCmp != 0) {
+                    return colorCmp;
+                }
+                int typeCmp = typeOrder(c1.getType()) - typeOrder(c2.getType());
+                if (typeCmp != 0) {
+                    return typeCmp;
+                }
+                return Integer.compare(c1.getValue(), c2.getValue());
+            }
+        };
+    }
+
+    private int colorOrder(Color color) {
+        if (color == Color.RED) {
+            return 0;
+        }
+        if (color == Color.BLUE) {
+            return 1;
+        }
+        if (color == Color.GREEN) {
+            return 2;
+        }
+        if (color == Color.YELLOW) {
+            return 3;
+        }
+        return 4;
+    }
+
+    private int typeOrder(CardType type) {
+        if (type == CardType.NUMBER) {
+            return 0;
+        }
+        if (type == CardType.SKIP) {
+            return 1;
+        }
+        if (type == CardType.REVERSE) {
+            return 2;
+        }
+        if (type == CardType.DRAW_TWO) {
+            return 3;
+        }
+        if (type == CardType.WILD) {
+            return 4;
+        }
+        if (type == CardType.WILD_DRAW_FOUR) {
+            return 5;
+        }
+        return 6;
+    }
+
+    private void sortHand(Player player) {
+        if (player != null && player.getHand() != null) {
+            player.getHand().sort(cardComparator);
+        }
+    }
+
+    private int indexOfCard(SinglyLinkedList<Card> hand, Card target) {
+        if (hand == null || target == null) {
+            return -1;
+        }
+        Node<Card> curr = hand.getHead();
+        int idx = 0;
+        while (curr != null) {
+            if (curr.getData() == target) {
+                return idx;
+            }
+            curr = curr.getNext();
+            idx++;
+        }
+        return -1;
+    }
+
     public void startRound() {
         this.drawnCardIndex = -1;
+        this.drawnCardRef = null;
         this.awaitingColorChoice = false;
         this.openingWildChoice = false;
         this.pendingWildCard = null;
@@ -71,6 +164,9 @@ public class Round {
                     players[p].addCard(drawn);
                 }
             }
+        }
+        for (int i = 0; i < players.length; i++) {
+            sortHand(players[i]);
         }
         Card openingCard = deckManager.drawCard();
         while (openingCard != null && openingCard.getType() == CardType.WILD_DRAW_FOUR) {
@@ -159,6 +255,7 @@ public class Round {
         this.openingWildChoice = false;
         this.pendingWildCard = null;
         this.drawnCardIndex = -1;
+        this.drawnCardRef = null;
         this.statusMessage = current.getName() + " chose color " + resolved + ".";
         if (!wasOpening) {
             turnManager.advanceTurn(1);
@@ -171,6 +268,7 @@ public class Round {
             this.statusMessage = "You already drew a card this turn; use play_drawn or pass.";
             return false;
         }
+        sortHand(current);
         SinglyLinkedList<Card> hand = current.getHand();
         Card card = hand.get(cardIndex);
         if (card == null) {
@@ -186,6 +284,8 @@ public class Round {
         Card played = hand.removeAt(cardIndex);
         deckManager.discardCard(played);
         this.drawnCardIndex = -1;
+        this.drawnCardRef = null;
+        sortHand(current);
 
         if (checkAndFinishRoundIfEmpty(current)) {
             return true;
@@ -214,7 +314,9 @@ public class Round {
         if (penaltyManager.hasPendingPenalty()) {
             int totalPenalty = penaltyManager.consumeAndSumPenalty();
             drawMultipleCards(current, totalPenalty);
+            sortHand(current);
             this.drawnCardIndex = -1;
+            this.drawnCardRef = null;
             this.statusMessage = current.getName() + " drew " + totalPenalty + " penalty cards.";
             turnManager.advanceTurn(1);
             return true;
@@ -223,25 +325,34 @@ public class Round {
         Card drawn = deckManager.drawCard();
         if (drawn == null) {
             this.drawnCardIndex = -1;
+            this.drawnCardRef = null;
             this.statusMessage = "No cards available to draw; turn passes.";
             turnManager.advanceTurn(1);
             return true;
         }
         current.addCard(drawn);
-        this.drawnCardIndex = current.getHand().getSize() - 1;
+        sortHand(current);
+        this.drawnCardRef = drawn;
+        this.drawnCardIndex = indexOfCard(current.getHand(), drawn);
         this.statusMessage = current.getName() + " drew a card.";
         return true;
     }
 
     private boolean handlePlayDrawn(Player current, Color chosenColor) {
-        if (drawnCardIndex < 0) {
+        if (drawnCardIndex < 0 && drawnCardRef == null) {
             this.statusMessage = "No drawn card available to play.";
             return false;
         }
+        sortHand(current);
         SinglyLinkedList<Card> hand = current.getHand();
-        Card drawn = hand.get(drawnCardIndex);
+        int actualIndex = indexOfCard(hand, drawnCardRef);
+        if (actualIndex < 0) {
+            actualIndex = drawnCardIndex;
+        }
+        Card drawn = hand.get(actualIndex);
         if (drawn == null) {
             this.drawnCardIndex = -1;
+            this.drawnCardRef = null;
             return false;
         }
         int pending = penaltyManager.peekTotalPenalty();
@@ -250,9 +361,11 @@ public class Round {
             return false;
         }
 
-        Card played = hand.removeAt(drawnCardIndex);
+        Card played = hand.removeAt(actualIndex);
         deckManager.discardCard(played);
         this.drawnCardIndex = -1;
+        this.drawnCardRef = null;
+        sortHand(current);
 
         if (checkAndFinishRoundIfEmpty(current)) {
             return true;
@@ -274,11 +387,12 @@ public class Round {
     }
 
     private boolean handlePass(Player current) {
-        if (drawnCardIndex < 0) {
+        if (drawnCardIndex < 0 && drawnCardRef == null) {
             this.statusMessage = "Cannot pass before drawing.";
             return false;
         }
         this.drawnCardIndex = -1;
+        this.drawnCardRef = null;
         this.statusMessage = current.getName() + " passed.";
         turnManager.advanceTurn(1);
         return true;
@@ -291,9 +405,11 @@ public class Round {
         }
         penaltyManager.clear();
         this.drawnCardIndex = -1;
+        this.drawnCardRef = null;
         DrawMachine.SpinResult result = drawMachine.spin();
         if (result.getType() == DrawMachine.OutcomeType.DRAW_CARDS) {
             drawMultipleCards(current, result.getCardsToDraw());
+            sortHand(current);
             this.statusMessage = current.getName() + " used Draw Machine and drew " + result.getCardsToDraw() + " cards.";
             turnManager.advanceTurn(1);
         } else if (result.getType() == DrawMachine.OutcomeType.LOSE_TURN) {
@@ -346,6 +462,7 @@ public class Round {
         Player current = turnManager.getCurrentPlayer();
         if (current != null && card != null) {
             current.addCard(card);
+            sortHand(current);
         }
     }
 
