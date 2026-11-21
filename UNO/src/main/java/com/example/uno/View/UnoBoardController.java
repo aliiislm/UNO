@@ -13,11 +13,13 @@ import com.example.uno.Model.PlayerAction;
 import com.example.uno.Model.RoundState;
 import java.io.IOException;
 import java.net.URL;
+import java.util.Comparator;
 import javafx.animation.PauseTransition;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -86,18 +88,86 @@ public class UnoBoardController {
     private TextArea logArea;
 
     private final PauseTransition botTimer;
+    private final Comparator<Card> cardComparator;
     private Game game;
     private Round round;
     private RoundFinishedListener roundFinishedListener;
     private int pendingPlayCardIndex;
     private boolean pendingPlayIsDrawn;
     private boolean roundNotified;
+    private Card lastDrawnCardRef;
 
     public UnoBoardController() {
         this.botTimer = new PauseTransition(Duration.millis(450));
+        this.cardComparator = createCardComparator();
         this.pendingPlayCardIndex = -1;
         this.pendingPlayIsDrawn = false;
         this.roundNotified = false;
+        this.lastDrawnCardRef = null;
+    }
+
+    private Comparator<Card> createCardComparator() {
+        return new Comparator<Card>() {
+            @Override
+            public int compare(Card first, Card second) {
+                if (first == second) {
+                    return 0;
+                }
+                if (first == null) {
+                    return 1;
+                }
+                if (second == null) {
+                    return -1;
+                }
+                int colorDiff = rankColor(first.getColor()) - rankColor(second.getColor());
+                if (colorDiff != 0) {
+                    return colorDiff;
+                }
+                int typeDiff = rankType(first.getType()) - rankType(second.getType());
+                if (typeDiff != 0) {
+                    return typeDiff;
+                }
+                return Integer.compare(first.getValue(), second.getValue());
+            }
+        };
+    }
+
+    private int rankColor(Color color) {
+        if (color == Color.RED) {
+            return 0;
+        }
+        if (color == Color.BLUE) {
+            return 1;
+        }
+        if (color == Color.GREEN) {
+            return 2;
+        }
+        if (color == Color.YELLOW) {
+            return 3;
+        }
+        return 4;
+    }
+
+    private int rankType(CardType type) {
+        if (type == CardType.NUMBER) {
+            return 0;
+        }
+        if (type == CardType.SKIP) {
+            return 1;
+        }
+        if (type == CardType.REVERSE) {
+            return 2;
+        }
+        if (type == CardType.DRAW_TWO) {
+            return 3;
+        }
+        if (type == CardType.WILD) {
+            return 4;
+        }
+        if (type == CardType.WILD_DRAW_FOUR) {
+            return 5;
+        }
+        return 6;
     }
 
     @FXML
@@ -120,6 +190,7 @@ public class UnoBoardController {
                 Player current = round.getTurnManager().getCurrentPlayer();
                 if (current != null && !current.isHuman()) {
                     round.stepTurn();
+                    sortAllHands();
                     appendStatusMessage();
                     refreshBoard();
                 }
@@ -137,10 +208,12 @@ public class UnoBoardController {
         this.pendingPlayCardIndex = -1;
         this.pendingPlayIsDrawn = false;
         this.roundNotified = false;
+        this.lastDrawnCardRef = null;
         setColorPickerVisible(false);
         if (logArea != null) {
             logArea.clear();
         }
+        sortAllHands();
         refreshBoard();
     }
 
@@ -148,10 +221,39 @@ public class UnoBoardController {
         botTimer.stop();
     }
 
+    private void sortAllHands() {
+        if (round == null || round.getPlayers() == null) {
+            return;
+        }
+        Player[] players = round.getPlayers();
+        for (int i = 0; i < players.length; i++) {
+            if (players[i] != null && players[i].getHand() != null) {
+                players[i].getHand().sort(cardComparator);
+            }
+        }
+    }
+
+    private int findCardIndexInHand(SinglyLinkedList<Card> hand, Card target) {
+        if (hand == null || target == null) {
+            return -1;
+        }
+        com.example.uno.Model.DataStructures.Node<Card> curr = hand.getHead();
+        int idx = 0;
+        while (curr != null) {
+            if (curr.getData() == target) {
+                return idx;
+            }
+            curr = curr.getNext();
+            idx++;
+        }
+        return -1;
+    }
+
     public void refreshBoard() {
         if (boardRoot == null || game == null || round == null) {
             return;
         }
+        sortAllHands();
         int roundNumber = game.getRoundsPlayed() + 1;
         TurnManager turnManager = round.getTurnManager();
         Player current = turnManager.getCurrentPlayer();
@@ -234,10 +336,10 @@ public class UnoBoardController {
         CardController.CardClickListener deckListener = new CardController.CardClickListener() {
             @Override
             public void onCardClicked(int cardIndex, Card card) {
-                submitHuman(PlayerAction.draw());
+                captureDrawnCardAndSubmit(PlayerAction.draw());
             }
         };
-        javafx.scene.Node deckNode = createCardNode(null, -1, true, true, deckListener, true);
+        Node deckNode = createCardNode(null, -1, true, true, deckListener, true);
         if (deckNode != null) {
             deckContainer.getChildren().add(deckNode);
         }
@@ -248,7 +350,7 @@ public class UnoBoardController {
         if (topCard == null) {
             return;
         }
-        javafx.scene.Node discardNode = createCardNode(topCard, -1, false, false, null, false);
+        Node discardNode = createCardNode(topCard, -1, false, false, null, false);
         if (discardNode != null) {
             discardContainer.getChildren().add(discardNode);
         }
@@ -259,6 +361,7 @@ public class UnoBoardController {
         if (current == null) {
             return;
         }
+        current.getHand().sort(cardComparator);
         RoundState state = round.createRoundState();
         boolean humanTurn = (current instanceof HumanPlayer) && !round.isRoundOver();
         SinglyLinkedList<Card> hand = current.getHand();
@@ -276,7 +379,7 @@ public class UnoBoardController {
             Card card = listNode.getData();
             boolean canPlay = humanTurn && state.isPlayable(card);
             boolean hideFace = !current.isHuman();
-            javafx.scene.Node cardNode = createCardNode(card, idx, canPlay, hideFace, handListener, false);
+            Node cardNode = createCardNode(card, idx, canPlay, hideFace, handListener, false);
             if (cardNode != null) {
                 handPane.getChildren().add(cardNode);
             }
@@ -285,7 +388,7 @@ public class UnoBoardController {
         }
     }
 
-    private javafx.scene.Node createCardNode(
+    private Node createCardNode(
             Card card,
             int index,
             boolean playable,
@@ -298,7 +401,7 @@ public class UnoBoardController {
         }
         try {
             FXMLLoader loader = new FXMLLoader(fxmlUrl);
-            javafx.scene.Node rootNode = loader.load();
+            Node rootNode = loader.load();
             CardController controller = loader.getController();
             if (controller != null) {
                 if (backOnly) {
@@ -332,7 +435,25 @@ public class UnoBoardController {
 
     @FXML
     private void handleDrawAction() {
-        submitHuman(PlayerAction.draw());
+        captureDrawnCardAndSubmit(PlayerAction.draw());
+    }
+
+    private void captureDrawnCardAndSubmit(PlayerAction action) {
+        if (round == null || round.isRoundOver()) {
+            return;
+        }
+        Player current = round.getTurnManager().getCurrentPlayer();
+        if (current instanceof HumanPlayer) {
+            submitHuman(action);
+            int drawnIdx = round.getDrawnCardIndex();
+            if (drawnIdx >= 0 && drawnIdx < current.getHand().getSize()) {
+                this.lastDrawnCardRef = current.getHand().get(drawnIdx);
+            } else {
+                this.lastDrawnCardRef = null;
+            }
+            current.getHand().sort(cardComparator);
+            refreshBoard();
+        }
     }
 
     @FXML
@@ -344,8 +465,12 @@ public class UnoBoardController {
         if (!(current instanceof HumanPlayer)) {
             return;
         }
-        int drawnIdx = round.getDrawnCardIndex();
-        if (drawnIdx >= 0) {
+        current.getHand().sort(cardComparator);
+        int drawnIdx = findCardIndexInHand(current.getHand(), lastDrawnCardRef);
+        if (drawnIdx < 0) {
+            drawnIdx = round.getDrawnCardIndex();
+        }
+        if (drawnIdx >= 0 && drawnIdx < current.getHand().getSize()) {
             Card drawnCard = current.getHand().get(drawnIdx);
             if (drawnCard != null && drawnCard.isWild()) {
                 this.pendingPlayCardIndex = drawnIdx;
@@ -354,16 +479,19 @@ public class UnoBoardController {
                 return;
             }
         }
+        this.lastDrawnCardRef = null;
         submitHuman(PlayerAction.playDrawn(Color.NONE));
     }
 
     @FXML
     private void handlePassAction() {
+        this.lastDrawnCardRef = null;
         submitHuman(PlayerAction.pass());
     }
 
     @FXML
     private void handleUseMachineAction() {
+        this.lastDrawnCardRef = null;
         submitHuman(PlayerAction.useMachine());
     }
 
@@ -399,6 +527,7 @@ public class UnoBoardController {
         if (pendingPlayIsDrawn) {
             pendingPlayCardIndex = -1;
             pendingPlayIsDrawn = false;
+            lastDrawnCardRef = null;
             submitHuman(PlayerAction.playDrawn(chosenColor));
             return;
         }
@@ -420,6 +549,7 @@ public class UnoBoardController {
             return;
         }
         round.submitHumanAction(action);
+        sortAllHands();
         appendStatusMessage();
         refreshBoard();
     }
@@ -462,6 +592,7 @@ public class UnoBoardController {
     private void handleCheatGive() {
         if (round != null && !round.isRoundOver()) {
             round.cheatGiveCard(buildCheatCard());
+            sortAllHands();
             refreshBoard();
         }
     }
