@@ -7,6 +7,7 @@ import com.example.uno.Model.Card;
 import com.example.uno.Model.CardType;
 import com.example.uno.Model.Color;
 import com.example.uno.Model.DataStructures.SinglyLinkedList;
+import com.example.uno.Model.GeminiBotPlayer;
 import com.example.uno.Model.HumanPlayer;
 import com.example.uno.Model.Player;
 import com.example.uno.Model.PlayerAction;
@@ -191,6 +192,14 @@ public class UnoBoardController {
                 if (current != null && !current.isHuman()) {
                     round.stepTurn();
                     sortAllHands();
+                    if (logArea != null) {
+                        if (current instanceof GeminiBotPlayer) {
+                            GeminiBotPlayer gBot = (GeminiBotPlayer) current;
+                            logArea.appendText("[" + gBot.getName() + " -> " + gBot.getLastDecisionInfo() + "]\n");
+                        } else {
+                            logArea.appendText("[" + current.getName() + " -> LOCAL_BOT]\n");
+                        }
+                    }
                     appendStatusMessage();
                     refreshBoard();
                 }
