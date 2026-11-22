@@ -5,6 +5,7 @@ import com.example.uno.Controller.GeminiBotClient;
 import com.example.uno.Controller.Leaderboard;
 import com.example.uno.Model.Account;
 import com.example.uno.Model.DataStructures.DynamicArray;
+import com.example.uno.Model.GameVariant;
 import com.example.uno.Model.Player;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
@@ -70,6 +71,9 @@ public class UnoMenuController {
     private TextField limitField;
 
     @FXML
+    private ComboBox<GameVariant> variantComboBox;
+
+    @FXML
     private CheckBox useGeminiCheckBox;
 
     @FXML
@@ -95,6 +99,10 @@ public class UnoMenuController {
         if (modeComboBox != null) {
             modeComboBox.getItems().addAll("score", "rounds");
             modeComboBox.setValue("score");
+        }
+        if (variantComboBox != null) {
+            variantComboBox.getItems().addAll(GameVariant.values());
+            variantComboBox.setValue(GameVariant.CLASSIC);
         }
         if (useGeminiCheckBox != null) {
             useGeminiCheckBox.setSelected(false);
@@ -270,7 +278,10 @@ public class UnoMenuController {
 
         Player[] roster = Game.buildPlayers(humanAccounts, botCount, wantGemini, geminiBotClient);
         String mode = modeComboBox.getValue();
-        Game game = new Game(roster, mode, limit);
+        GameVariant selectedVariant = (variantComboBox != null && variantComboBox.getValue() != null)
+                ? variantComboBox.getValue()
+                : GameVariant.CLASSIC;
+        Game game = new Game(roster, mode, limit, selectedVariant);
         game.startGame();
 
         if (gameStartListener != null) {

@@ -1,6 +1,7 @@
 module com.example.uno {
     requires javafx.controls;
     requires javafx.fxml;
+    requires java.net.http;
 
     opens com.example.uno to javafx.fxml;
     opens com.example.uno.View to javafx.fxml;

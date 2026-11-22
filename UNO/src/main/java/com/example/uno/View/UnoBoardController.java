@@ -7,6 +7,7 @@ import com.example.uno.Model.Card;
 import com.example.uno.Model.CardType;
 import com.example.uno.Model.Color;
 import com.example.uno.Model.DataStructures.SinglyLinkedList;
+import com.example.uno.Model.GameVariant;
 import com.example.uno.Model.GeminiBotPlayer;
 import com.example.uno.Model.HumanPlayer;
 import com.example.uno.Model.Player;
@@ -230,6 +231,16 @@ public class UnoBoardController {
         botTimer.stop();
     }
 
+    private GameVariant resolveActiveVariant() {
+        if (round != null && round.getVariant() != null) {
+            return round.getVariant();
+        }
+        if (game != null && game.getVariant() != null) {
+            return game.getVariant();
+        }
+        return GameVariant.CLASSIC;
+    }
+
     private void sortAllHands() {
         if (round == null || round.getPlayers() == null) {
             return;
@@ -263,11 +274,12 @@ public class UnoBoardController {
             return;
         }
         sortAllHands();
+        GameVariant activeVariant = resolveActiveVariant();
         int roundNumber = game.getRoundsPlayed() + 1;
         TurnManager turnManager = round.getTurnManager();
         Player current = turnManager.getCurrentPlayer();
 
-        roundTitleLabel.setText("ROUND #" + roundNumber + " (" + game.getMode() + ": " + game.getTargetLimit() + ")");
+        roundTitleLabel.setText("ROUND #" + roundNumber + " [" + activeVariant + "] (" + game.getMode() + ": " + game.getTargetLimit() + ")");
         turnDirectionLabel.setText("Direction: " + (turnManager.isClockwise() ? "CLOCKWISE" : "COUNTER-CLOCKWISE"));
         deckCountLabel.setText("Deck: " + round.getDeckRemaining());
         penaltyLabel.setText("Penalty: " + round.getPendingPenalty());
@@ -275,9 +287,9 @@ public class UnoBoardController {
 
         updateActiveColorBadge(round.getActiveColor());
         renderPlayersStrip(round.getPlayers(), current);
-        renderDeckPile();
-        renderDiscardPile(round.getTopCard());
-        renderHand(current);
+        renderDeckPile(activeVariant);
+        renderDiscardPile(round.getTopCard(), activeVariant);
+        renderHand(current, activeVariant);
 
         if (round.isAwaitingColorChoice() && current != null && current.isHuman()) {
             setColorPickerVisible(true);
@@ -340,7 +352,7 @@ public class UnoBoardController {
         }
     }
 
-    private void renderDeckPile() {
+    private void renderDeckPile(GameVariant activeVariant) {
         deckContainer.getChildren().clear();
         CardController.CardClickListener deckListener = new CardController.CardClickListener() {
             @Override
@@ -348,24 +360,24 @@ public class UnoBoardController {
                 captureDrawnCardAndSubmit(PlayerAction.draw());
             }
         };
-        Node deckNode = createCardNode(null, -1, true, true, deckListener, true);
+        Node deckNode = createCardNode(null, -1, true, true, deckListener, true, activeVariant);
         if (deckNode != null) {
             deckContainer.getChildren().add(deckNode);
         }
     }
 
-    private void renderDiscardPile(Card topCard) {
+    private void renderDiscardPile(Card topCard, GameVariant activeVariant) {
         discardContainer.getChildren().clear();
         if (topCard == null) {
             return;
         }
-        Node discardNode = createCardNode(topCard, -1, false, false, null, false);
+        Node discardNode = createCardNode(topCard, -1, false, false, null, false, activeVariant);
         if (discardNode != null) {
             discardContainer.getChildren().add(discardNode);
         }
     }
 
-    private void renderHand(Player current) {
+    private void renderHand(Player current, GameVariant activeVariant) {
         handPane.getChildren().clear();
         if (current == null) {
             return;
@@ -388,7 +400,7 @@ public class UnoBoardController {
             Card card = listNode.getData();
             boolean canPlay = humanTurn && state.isPlayable(card);
             boolean hideFace = !current.isHuman();
-            Node cardNode = createCardNode(card, idx, canPlay, hideFace, handListener, false);
+            Node cardNode = createCardNode(card, idx, canPlay, hideFace, handListener, false, activeVariant);
             if (cardNode != null) {
                 handPane.getChildren().add(cardNode);
             }
@@ -403,7 +415,8 @@ public class UnoBoardController {
             boolean playable,
             boolean faceDown,
             CardController.CardClickListener listener,
-            boolean backOnly) {
+            boolean backOnly,
+            GameVariant activeVariant) {
         URL fxmlUrl = UnoBoardController.class.getResource(CARD_FXML_PATH);
         if (fxmlUrl == null) {
             return null;
@@ -414,9 +427,9 @@ public class UnoBoardController {
             CardController controller = loader.getController();
             if (controller != null) {
                 if (backOnly) {
-                    controller.showCardBack(listener);
+                    controller.showCardBack(listener, activeVariant);
                 } else {
-                    controller.setCard(card, index, playable, faceDown, listener);
+                    controller.setCard(card, index, playable, faceDown, listener, activeVariant);
                 }
             }
             return rootNode;
