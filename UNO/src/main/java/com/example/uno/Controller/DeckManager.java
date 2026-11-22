@@ -28,13 +28,17 @@ public class DeckManager {
     }
 
     public void resetAndShuffleDeck() {
-        resetAndShuffleDeck(GameVariant.CLASSIC);
+        resetAndShuffleDeck(new RuleManager());
     }
 
     public void resetAndShuffleDeck(GameVariant variant) {
+        resetAndShuffleDeck(ruleManagerFor(variant));
+    }
+
+    public void resetAndShuffleDeck(RuleManager ruleManager) {
         this.drawQueue = new CustomQueue<>();
         this.discardPile = new CustomStack<>();
-        Card[] cards = buildDeckArray(variant);
+        Card[] cards = buildDeckArray(ruleManager);
         shuffle(cards);
         for (int i = 0; i < cards.length; i++) {
             drawQueue.enqueue(cards[i]);
@@ -42,12 +46,16 @@ public class DeckManager {
     }
 
     public Card[] buildStandardDeckArray() {
-        return buildDeckArray(GameVariant.CLASSIC);
+        return buildDeckArray(new RuleManager());
     }
 
     public Card[] buildDeckArray(GameVariant variant) {
-        GameVariant activeVariant = variant != null ? variant : GameVariant.CLASSIC;
-        boolean includeSpecials = (activeVariant == GameVariant.NO_MERCY || activeVariant == GameVariant.LABOUBOU);
+        return buildDeckArray(ruleManagerFor(variant));
+    }
+
+    public Card[] buildDeckArray(RuleManager ruleManager) {
+        RuleManager activeRules = ruleManager != null ? ruleManager : new RuleManager();
+        boolean includeSpecials = activeRules.includesSpecialCards();
         int totalSize = STANDARD_DECK_SIZE + (includeSpecials ? EXTRA_VARIANT_CARDS : 0);
         Card[] cards = new Card[totalSize];
         int index = 0;
@@ -89,6 +97,16 @@ public class DeckManager {
         }
 
         return cards;
+    }
+
+    private RuleManager ruleManagerFor(GameVariant variant) {
+        if (variant == GameVariant.NO_MERCY) {
+            return new NoMercyRuleManager();
+        }
+        if (variant == GameVariant.LABOUBOU) {
+            return new LaboubouRuleManager();
+        }
+        return new RuleManager();
     }
 
     public void shuffle(Card[] cards) {

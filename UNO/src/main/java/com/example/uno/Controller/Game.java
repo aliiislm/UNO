@@ -37,7 +37,7 @@ public class Game {
         this.mode = (mode != null && mode.equalsIgnoreCase("rounds")) ? "rounds" : "score";
         this.targetLimit = targetLimit > 0 ? targetLimit : 500;
         this.variant = variant != null ? variant : GameVariant.CLASSIC;
-        this.ruleManager = new RuleManager();
+        this.ruleManager = createRuleManager(this.variant);
         this.deckManager = new DeckManager();
         this.penaltyManager = new PenaltyManager();
         this.scoreManager = new ScoreManager();
@@ -46,6 +46,16 @@ public class Game {
         this.gameOver = false;
         this.gameWinner = null;
         this.resultsRecorded = false;
+    }
+
+    private RuleManager createRuleManager(GameVariant gameVariant) {
+        if (gameVariant == GameVariant.NO_MERCY) {
+            return new NoMercyRuleManager();
+        }
+        if (gameVariant == GameVariant.LABOUBOU) {
+            return new LaboubouRuleManager();
+        }
+        return new RuleManager();
     }
 
     public static Player[] buildPlayers(Account[] humanAccounts, int botCount) {
@@ -127,6 +137,10 @@ public class Game {
 
     public GameVariant getVariant() {
         return variant;
+    }
+
+    public RuleManager getRuleManager() {
+        return ruleManager;
     }
 
     public int getRoundsPlayed() {
