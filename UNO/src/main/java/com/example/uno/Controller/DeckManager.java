@@ -5,11 +5,13 @@ import com.example.uno.Model.CardType;
 import com.example.uno.Model.Color;
 import com.example.uno.Model.DataStructures.CustomQueue;
 import com.example.uno.Model.DataStructures.CustomStack;
+import com.example.uno.Model.GameVariant;
 import java.util.Random;
 
 public class DeckManager {
     private static final Color[] MAIN_COLORS = {Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE};
     private static final int STANDARD_DECK_SIZE = 108;
+    private static final int EXTRA_VARIANT_CARDS = 32;
 
     private CustomQueue<Card> drawQueue;
     private CustomStack<Card> discardPile;
@@ -26,9 +28,13 @@ public class DeckManager {
     }
 
     public void resetAndShuffleDeck() {
+        resetAndShuffleDeck(GameVariant.CLASSIC);
+    }
+
+    public void resetAndShuffleDeck(GameVariant variant) {
         this.drawQueue = new CustomQueue<>();
         this.discardPile = new CustomStack<>();
-        Card[] cards = buildStandardDeckArray();
+        Card[] cards = buildDeckArray(variant);
         shuffle(cards);
         for (int i = 0; i < cards.length; i++) {
             drawQueue.enqueue(cards[i]);
@@ -36,7 +42,14 @@ public class DeckManager {
     }
 
     public Card[] buildStandardDeckArray() {
-        Card[] cards = new Card[STANDARD_DECK_SIZE];
+        return buildDeckArray(GameVariant.CLASSIC);
+    }
+
+    public Card[] buildDeckArray(GameVariant variant) {
+        GameVariant activeVariant = variant != null ? variant : GameVariant.CLASSIC;
+        boolean includeSpecials = (activeVariant == GameVariant.NO_MERCY || activeVariant == GameVariant.LABOUBOU);
+        int totalSize = STANDARD_DECK_SIZE + (includeSpecials ? EXTRA_VARIANT_CARDS : 0);
+        Card[] cards = new Card[totalSize];
         int index = 0;
 
         for (int c = 0; c < MAIN_COLORS.length; c++) {
@@ -58,6 +71,21 @@ public class DeckManager {
         for (int i = 0; i < 4; i++) {
             cards[index++] = new Card(CardType.WILD, Color.NONE, 0);
             cards[index++] = new Card(CardType.WILD_DRAW_FOUR, Color.NONE, 0);
+        }
+
+        if (includeSpecials) {
+            for (int c = 0; c < MAIN_COLORS.length; c++) {
+                Color color = MAIN_COLORS[c];
+                cards[index++] = new Card(CardType.DISCARD_ALL, color, 0);
+                cards[index++] = new Card(CardType.SKIP_EVERYONE, color, 0);
+            }
+
+            for (int i = 0; i < 2; i++) {
+                cards[index++] = new Card(CardType.WILD_COLOR_ROULETTE, Color.NONE, 0);
+                cards[index++] = new Card(CardType.WILD_DRAW_SIX, Color.NONE, 0);
+                cards[index++] = new Card(CardType.WILD_DRAW_TEN, Color.NONE, 0);
+                cards[index++] = new Card(CardType.WILD_SWAP_HANDS, Color.NONE, 0);
+            }
         }
 
         return cards;
