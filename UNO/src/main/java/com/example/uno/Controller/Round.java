@@ -7,6 +7,7 @@ import com.example.uno.Model.Color;
 import com.example.uno.Model.DataStructures.CustomQueue;
 import com.example.uno.Model.DataStructures.Node;
 import com.example.uno.Model.DataStructures.SinglyLinkedList;
+import com.example.uno.Model.GameVariant;
 import com.example.uno.Model.HumanPlayer;
 import com.example.uno.Model.Player;
 import com.example.uno.Model.PlayerAction;
@@ -16,6 +17,7 @@ import java.util.Comparator;
 public class Round {
     private static Color[] MAIN_COLORS = {Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE};
     private static int INITIAL_CARDS_PER_PLAYER = 7;
+    private static int NO_MERCY_HAND_LIMIT = 25;
     private Player[] players;
     private TurnManager turnManager;
     private RuleManager ruleManager;
@@ -23,6 +25,7 @@ public class Round {
     private PenaltyManager penaltyManager;
     private ScoreManager scoreManager;
     private DrawMachine drawMachine;
+    private GameVariant variant;
     private Comparator<Card> cardComparator;
     private Color activeColor;
     private int drawnCardIndex;
@@ -35,6 +38,10 @@ public class Round {
     private String statusMessage;
 
     public Round(Player[] players, RuleManager ruleManager, DeckManager deckManager, PenaltyManager penaltyManager, ScoreManager scoreManager, DrawMachine drawMachine) {
+        this(players, ruleManager, deckManager, penaltyManager, scoreManager, drawMachine, GameVariant.CLASSIC);
+    }
+
+    public Round(Player[] players, RuleManager ruleManager, DeckManager deckManager, PenaltyManager penaltyManager, ScoreManager scoreManager, DrawMachine drawMachine, GameVariant variant) {
         this.players = players;
         this.turnManager = new TurnManager();
         for (int i = 0; i < players.length; i++) {
@@ -45,6 +52,7 @@ public class Round {
         this.penaltyManager = penaltyManager;
         this.scoreManager = scoreManager;
         this.drawMachine = drawMachine;
+        this.variant = variant != null ? variant : GameVariant.CLASSIC;
         this.cardComparator = buildCardComparator();
         this.activeColor = Color.NONE;
         this.drawnCardIndex = -1;
@@ -152,7 +160,7 @@ public class Round {
         this.roundWinner = null;
         this.lastRoundPointsAwarded = 0;
         penaltyManager.clear();
-        deckManager.resetAndShuffleDeck();
+        deckManager.resetAndShuffleDeck(variant);
 
         for (int i = 0; i < players.length; i++) {
             players[i].resetHand();
@@ -189,7 +197,7 @@ public class Round {
                 this.statusMessage = "Opening card is WILD. " + turnManager.getCurrentPlayer().getName() + " must choose a color.";
             } else {
                 this.activeColor = ruleManager.applyOpeningCardEffect(openingCard, turnManager, penaltyManager.getPenaltyStack());
-                this.statusMessage = "Round started. Opening card: " + openingCard;
+                this.statusMessage = "Round started (" + variant + "). Opening card: " + openingCard;
             }
         }
     }
@@ -275,8 +283,9 @@ public class Round {
             this.statusMessage = "Invalid card index.";
             return false;
         }
+        Card previousTop = getTopCard();
         int pending = penaltyManager.peekTotalPenalty();
-        if (!ruleManager.isValidPlay(card, getTopCard(), activeColor, hand, pending)) {
+        if (!ruleManager.isValidPlay(card, previousTop, activeColor, hand, pending, variant)) {
             this.statusMessage = "Illegal move.";
             return false;
         }
@@ -296,11 +305,12 @@ public class Round {
             played.setColor(resolved);
             this.activeColor = resolved;
             if (played.getType() == CardType.WILD_DRAW_FOUR) {
-                penaltyManager.addPenalty(played.getType().penaltyValue());
+                int mult = (variant == GameVariant.LABOUBOU) ? 2 : 1;
+                penaltyManager.addPenalty(played.getType().penaltyValue() * mult);
             }
             turnManager.advanceTurn(1);
         } else {
-            this.activeColor = ruleManager.applyCardEffect(played, chosenColor, turnManager, penaltyManager.getPenaltyStack());
+            this.activeColor = ruleManager.applyCardEffect(played, chosenColor, turnManager, penaltyManager.getPenaltyStack(), variant, previousTop);
         }
         this.statusMessage = current.getName() + " played " + played + ".";
         return true;
@@ -317,6 +327,9 @@ public class Round {
             sortHand(current);
             this.drawnCardIndex = -1;
             this.drawnCardRef = null;
+            if (checkMercyKnockoutIfNeeded(current)) {
+                return true;
+            }
             this.statusMessage = current.getName() + " drew " + totalPenalty + " penalty cards.";
             turnManager.advanceTurn(1);
             return true;
@@ -332,6 +345,9 @@ public class Round {
         }
         current.addCard(drawn);
         sortHand(current);
+        if (checkMercyKnockoutIfNeeded(current)) {
+            return true;
+        }
         this.drawnCardRef = drawn;
         this.drawnCardIndex = indexOfCard(current.getHand(), drawn);
         this.statusMessage = current.getName() + " drew a card.";
@@ -355,8 +371,9 @@ public class Round {
             this.drawnCardRef = null;
             return false;
         }
+        Card previousTop = getTopCard();
         int pending = penaltyManager.peekTotalPenalty();
-        if (!ruleManager.isValidPlay(drawn, getTopCard(), activeColor, hand, pending)) {
+        if (!ruleManager.isValidPlay(drawn, previousTop, activeColor, hand, pending, variant)) {
             this.statusMessage = "Drawn card is not playable.";
             return false;
         }
@@ -376,11 +393,12 @@ public class Round {
             played.setColor(resolved);
             this.activeColor = resolved;
             if (played.getType() == CardType.WILD_DRAW_FOUR) {
-                penaltyManager.addPenalty(played.getType().penaltyValue());
+                int mult = (variant == GameVariant.LABOUBOU) ? 2 : 1;
+                penaltyManager.addPenalty(played.getType().penaltyValue() * mult);
             }
             turnManager.advanceTurn(1);
         } else {
-            this.activeColor = ruleManager.applyCardEffect(played, chosenColor, turnManager, penaltyManager.getPenaltyStack());
+            this.activeColor = ruleManager.applyCardEffect(played, chosenColor, turnManager, penaltyManager.getPenaltyStack(), variant, previousTop);
         }
         this.statusMessage = current.getName() + " played drawn card " + played + ".";
         return true;
@@ -410,6 +428,9 @@ public class Round {
         if (result.getType() == DrawMachine.OutcomeType.DRAW_CARDS) {
             drawMultipleCards(current, result.getCardsToDraw());
             sortHand(current);
+            if (checkMercyKnockoutIfNeeded(current)) {
+                return true;
+            }
             this.statusMessage = current.getName() + " used Draw Machine and drew " + result.getCardsToDraw() + " cards.";
             turnManager.advanceTurn(1);
         } else if (result.getType() == DrawMachine.OutcomeType.LOSE_TURN) {
@@ -429,6 +450,38 @@ public class Round {
                 player.addCard(c);
             }
         }
+    }
+
+    private boolean checkMercyKnockoutIfNeeded(Player player) {
+        if (variant != GameVariant.NO_MERCY || player == null || isRoundOver()) {
+            return false;
+        }
+        if (player.getHand().getSize() >= NO_MERCY_HAND_LIMIT) {
+            while (!player.getHand().isEmpty()) {
+                Card discarded = player.getHand().removeAt(0);
+                if (discarded != null) {
+                    deckManager.discardCard(discarded);
+                }
+            }
+            Player survivingLeader = null;
+            int activeHands = 0;
+            for (int i = 0; i < players.length; i++) {
+                if (players[i] != null && !players[i].getHand().isEmpty()) {
+                    activeHands++;
+                    survivingLeader = players[i];
+                }
+            }
+            if (activeHands == 1 && survivingLeader != null) {
+                this.roundWinner = survivingLeader;
+                this.lastRoundPointsAwarded = scoreManager.awardRoundWinner(players, survivingLeader);
+                this.statusMessage = player.getName() + " hit 25+ cards (No Mercy knockout)! " + survivingLeader.getName() + " wins the round for +" + this.lastRoundPointsAwarded + " points!";
+                return true;
+            }
+            this.statusMessage = player.getName() + " hit 25+ cards and was knocked out of the round!";
+            turnManager.advanceTurn(1);
+            return true;
+        }
+        return false;
     }
 
     private boolean checkAndFinishRoundIfEmpty(Player player) {
@@ -509,6 +562,7 @@ public class Round {
         int remaining = deckManager.getDeckRemaining();
         int drawnIdx = this.drawnCardIndex;
         boolean waitingColor = this.awaitingColorChoice;
+        GameVariant activeVariant = this.variant;
 
         return new RoundState() {
             @Override
@@ -543,7 +597,7 @@ public class Round {
 
             @Override
             public boolean isPlayable(Card card) {
-                return ruleManager.isValidPlay(card, top, currentActiveColor, hand, pending);
+                return ruleManager.isValidPlay(card, top, currentActiveColor, hand, pending, activeVariant);
             }
         };
     }
@@ -582,6 +636,10 @@ public class Round {
 
     public Player[] getPlayers() {
         return players;
+    }
+
+    public GameVariant getVariant() {
+        return variant;
     }
 
     public String getStatusMessage() {
