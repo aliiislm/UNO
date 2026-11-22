@@ -5,6 +5,7 @@ import com.example.uno.Model.Card;
 import com.example.uno.Model.CardType;
 import com.example.uno.Model.Color;
 import com.example.uno.Model.DataStructures.CustomQueue;
+import com.example.uno.Model.DataStructures.CustomStack;
 import com.example.uno.Model.DataStructures.Node;
 import com.example.uno.Model.DataStructures.SinglyLinkedList;
 import com.example.uno.Model.GameVariant;
@@ -16,8 +17,60 @@ import java.util.Comparator;
 import java.util.Random;
 
 public class Round {
-    private static Color[] MAIN_COLORS = {Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE};
-    private static int INITIAL_CARDS_PER_PLAYER = 7;
+    private static final Color[] MAIN_COLORS = {Color.RED, Color.YELLOW, Color.GREEN, Color.BLUE};
+    private static final int INITIAL_CARDS_PER_PLAYER = 7;
+
+    private static final class RoundSnapshot {
+        private final Card[][] playerHands;
+        private final Card[] drawQueueCards;
+        private final Card[] discardPileBottomToTop;
+        private final int[] penaltyValuesBottomToTop;
+        private final int turnPlayerIndex;
+        private final boolean turnClockwise;
+        private final Color activeColor;
+        private final int drawnCardIndex;
+        private final Card drawnCardRef;
+        private final boolean awaitingColorChoice;
+        private final boolean openingWildChoice;
+        private final Card pendingWildCard;
+        private final Player roundWinner;
+        private final int lastRoundPointsAwarded;
+        private final String statusMessage;
+
+        private RoundSnapshot(
+                Card[][] playerHands,
+                Card[] drawQueueCards,
+                Card[] discardPileBottomToTop,
+                int[] penaltyValuesBottomToTop,
+                int turnPlayerIndex,
+                boolean turnClockwise,
+                Color activeColor,
+                int drawnCardIndex,
+                Card drawnCardRef,
+                boolean awaitingColorChoice,
+                boolean openingWildChoice,
+                Card pendingWildCard,
+                Player roundWinner,
+                int lastRoundPointsAwarded,
+                String statusMessage) {
+            this.playerHands = playerHands;
+            this.drawQueueCards = drawQueueCards;
+            this.discardPileBottomToTop = discardPileBottomToTop;
+            this.penaltyValuesBottomToTop = penaltyValuesBottomToTop;
+            this.turnPlayerIndex = turnPlayerIndex;
+            this.turnClockwise = turnClockwise;
+            this.activeColor = activeColor;
+            this.drawnCardIndex = drawnCardIndex;
+            this.drawnCardRef = drawnCardRef;
+            this.awaitingColorChoice = awaitingColorChoice;
+            this.openingWildChoice = openingWildChoice;
+            this.pendingWildCard = pendingWildCard;
+            this.roundWinner = roundWinner;
+            this.lastRoundPointsAwarded = lastRoundPointsAwarded;
+            this.statusMessage = statusMessage;
+        }
+    }
+
     private Player[] players;
     private TurnManager turnManager;
     private RuleManager ruleManager;
@@ -28,6 +81,8 @@ public class Round {
     private GameVariant variant;
     private Comparator<Card> cardComparator;
     private Random random;
+    private CustomStack<RoundSnapshot> undoStack;
+    private CustomStack<RoundSnapshot> redoStack;
     private Color activeColor;
     private int drawnCardIndex;
     private Card drawnCardRef;
@@ -56,6 +111,8 @@ public class Round {
         this.variant = variant != null ? variant : this.ruleManager.getVariant();
         this.cardComparator = buildCardComparator();
         this.random = new Random();
+        this.undoStack = new CustomStack<>();
+        this.redoStack = new CustomStack<>();
         this.activeColor = Color.NONE;
         this.drawnCardIndex = -1;
         this.drawnCardRef = null;
@@ -173,7 +230,182 @@ public class Round {
         return -1;
     }
 
+    private Card cloneCard(Card source) {
+        if (source == null) {
+            return null;
+        }
+        return new Card(source.getType(), source.getColor(), source.getValue());
+    }
+
+    private Card[] cloneCardArray(Card[] source) {
+        if (source == null) {
+            return new Card[0];
+        }
+        Card[] copy = new Card[source.length];
+        for (int i = 0; i < source.length; i++) {
+            copy[i] = cloneCard(source[i]);
+        }
+        return copy;
+    }
+
+    private RoundSnapshot captureSnapshot() {
+        Card[][] handsCopy = new Card[players.length][];
+        for (int i = 0; i < players.length; i++) {
+            SinglyLinkedList<Card> hand = players[i] != null ? players[i].getHand() : null;
+            int size = hand != null ? hand.getSize() : 0;
+            handsCopy[i] = new Card[size];
+            for (int j = 0; j < size; j++) {
+                handsCopy[i][j] = cloneCard(hand.get(j));
+            }
+        }
+
+        CustomQueue<Card> queue = deckManager.getDrawQueue();
+        Card[] queueCopy = new Card[queue.size()];
+        CustomQueue<Card> tempQueue = new CustomQueue<>();
+        int qIdx = 0;
+        while (!queue.isEmpty()) {
+            Card c = queue.dequeue();
+            queueCopy[qIdx++] = cloneCard(c);
+            tempQueue.enqueue(c);
+        }
+        while (!tempQueue.isEmpty()) {
+            queue.enqueue(tempQueue.dequeue());
+        }
+
+        CustomStack<Card> discard = deckManager.getDiscardPile();
+        Card[] discardTopToBottom = new Card[discard.size()];
+        CustomStack<Card> tempDiscard = new CustomStack<>();
+        int dIdx = 0;
+        while (!discard.isEmpty()) {
+            Card c = discard.pop();
+            discardTopToBottom[dIdx++] = cloneCard(c);
+            tempDiscard.push(c);
+        }
+        while (!tempDiscard.isEmpty()) {
+            discard.push(tempDiscard.pop());
+        }
+        Card[] discardBottomToTop = new Card[discardTopToBottom.length];
+        for (int i = 0; i < discardTopToBottom.length; i++) {
+            discardBottomToTop[i] = discardTopToBottom[discardTopToBottom.length - 1 - i];
+        }
+
+        CustomStack<Integer> pStack = penaltyManager.getPenaltyStack();
+        int[] penaltiesTopToBottom = new int[pStack.size()];
+        CustomStack<Integer> tempPen = new CustomStack<>();
+        int pIdx = 0;
+        while (!pStack.isEmpty()) {
+            Integer val = pStack.pop();
+            int amt = val != null ? val : 0;
+            penaltiesTopToBottom[pIdx++] = amt;
+            tempPen.push(amt);
+        }
+        while (!tempPen.isEmpty()) {
+            pStack.push(tempPen.pop());
+        }
+        int[] penaltiesBottomToTop = new int[penaltiesTopToBottom.length];
+        for (int i = 0; i < penaltiesTopToBottom.length; i++) {
+            penaltiesBottomToTop[i] = penaltiesTopToBottom[penaltiesTopToBottom.length - 1 - i];
+        }
+
+        return new RoundSnapshot(
+                handsCopy,
+                queueCopy,
+                discardBottomToTop,
+                penaltiesBottomToTop,
+                turnManager.getCurrentPlayerIndex(),
+                turnManager.isClockwise(),
+                this.activeColor,
+                this.drawnCardIndex,
+                cloneCard(this.drawnCardRef),
+                this.awaitingColorChoice,
+                this.openingWildChoice,
+                cloneCard(this.pendingWildCard),
+                this.roundWinner,
+                this.lastRoundPointsAwarded,
+                this.statusMessage);
+    }
+
+    private void restoreSnapshot(RoundSnapshot snap) {
+        if (snap == null) {
+            return;
+        }
+        for (int i = 0; i < players.length; i++) {
+            players[i].resetHand();
+            Card[] handCards = snap.playerHands[i];
+            for (int j = 0; j < handCards.length; j++) {
+                players[i].addCard(cloneCard(handCards[j]));
+            }
+            sortHand(players[i]);
+        }
+
+        CustomQueue<Card> queue = deckManager.getDrawQueue();
+        while (!queue.isEmpty()) {
+            queue.dequeue();
+        }
+        Card[] qCards = cloneCardArray(snap.drawQueueCards);
+        for (int i = 0; i < qCards.length; i++) {
+            queue.enqueue(qCards[i]);
+        }
+
+        CustomStack<Card> discard = deckManager.getDiscardPile();
+        while (!discard.isEmpty()) {
+            discard.pop();
+        }
+        Card[] dCards = cloneCardArray(snap.discardPileBottomToTop);
+        for (int i = 0; i < dCards.length; i++) {
+            discard.push(dCards[i]);
+        }
+
+        penaltyManager.clear();
+        for (int i = 0; i < snap.penaltyValuesBottomToTop.length; i++) {
+            penaltyManager.addPenalty(snap.penaltyValuesBottomToTop[i]);
+        }
+
+        turnManager.restoreState(snap.turnPlayerIndex, snap.turnClockwise);
+        this.activeColor = snap.activeColor;
+        this.drawnCardIndex = snap.drawnCardIndex;
+        this.drawnCardRef = cloneCard(snap.drawnCardRef);
+        this.awaitingColorChoice = snap.awaitingColorChoice;
+        this.openingWildChoice = snap.openingWildChoice;
+        this.pendingWildCard = cloneCard(snap.pendingWildCard);
+        this.roundWinner = snap.roundWinner;
+        this.lastRoundPointsAwarded = snap.lastRoundPointsAwarded;
+        this.statusMessage = snap.statusMessage;
+    }
+
+    public boolean canUndo() {
+        return undoStack != null && !undoStack.isEmpty();
+    }
+
+    public boolean canRedo() {
+        return redoStack != null && !redoStack.isEmpty();
+    }
+
+    public boolean undo() {
+        if (!canUndo()) {
+            return false;
+        }
+        redoStack.push(captureSnapshot());
+        RoundSnapshot previous = undoStack.pop();
+        restoreSnapshot(previous);
+        this.statusMessage = "Undid last move.";
+        return true;
+    }
+
+    public boolean redo() {
+        if (!canRedo()) {
+            return false;
+        }
+        undoStack.push(captureSnapshot());
+        RoundSnapshot next = redoStack.pop();
+        restoreSnapshot(next);
+        this.statusMessage = "Redid move.";
+        return true;
+    }
+
     public void startRound() {
+        this.undoStack = new CustomStack<>();
+        this.redoStack = new CustomStack<>();
         this.drawnCardIndex = -1;
         this.drawnCardRef = null;
         this.awaitingColorChoice = false;
@@ -247,30 +479,32 @@ public class Round {
             return false;
         }
 
+        RoundSnapshot beforeMove = captureSnapshot();
+        boolean applied = false;
+
         ActionType type = action.getType();
         if (type == ActionType.CHOOSE_COLOR) {
-            return handleChooseColor(current, action.getColor());
-        }
-        if (awaitingColorChoice) {
+            applied = handleChooseColor(current, action.getColor());
+        } else if (awaitingColorChoice) {
             this.statusMessage = "Choose a color first.";
             return false;
+        } else if (type == ActionType.PLAY) {
+            applied = handlePlay(current, action.getCardIndex(), action.getColor());
+        } else if (type == ActionType.DRAW) {
+            applied = handleDraw(current);
+        } else if (type == ActionType.PLAY_DRAWN) {
+            applied = handlePlayDrawn(current, action.getColor());
+        } else if (type == ActionType.PASS) {
+            applied = handlePass(current);
+        } else if (type == ActionType.USE_MACHINE) {
+            applied = handleUseMachine(current);
         }
-        if (type == ActionType.PLAY) {
-            return handlePlay(current, action.getCardIndex(), action.getColor());
+
+        if (applied) {
+            undoStack.push(beforeMove);
+            redoStack = new CustomStack<>();
         }
-        if (type == ActionType.DRAW) {
-            return handleDraw(current);
-        }
-        if (type == ActionType.PLAY_DRAWN) {
-            return handlePlayDrawn(current, action.getColor());
-        }
-        if (type == ActionType.PASS) {
-            return handlePass(current);
-        }
-        if (type == ActionType.USE_MACHINE) {
-            return handleUseMachine(current);
-        }
-        return false;
+        return applied;
     }
 
     private boolean handleChooseColor(Player current, Color chosenColor) {

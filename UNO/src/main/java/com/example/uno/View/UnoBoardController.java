@@ -22,10 +22,7 @@ import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -43,6 +40,12 @@ public class UnoBoardController {
 
     @FXML
     private BorderPane boardRoot;
+
+    @FXML
+    private Button undoButton;
+
+    @FXML
+    private Button redoButton;
 
     @FXML
     private Label roundTitleLabel;
@@ -307,6 +310,13 @@ public class UnoBoardController {
             botTimer.playFromStart();
         } else {
             botTimer.stop();
+        }
+
+        if (undoButton != null) {
+            undoButton.setDisable(!round.canUndo());
+        }
+        if (redoButton != null) {
+            redoButton.setDisable(!round.canRedo());
         }
     }
 
@@ -639,6 +649,40 @@ public class UnoBoardController {
     private void handleCheatWinRound() {
         if (round != null && !round.isRoundOver()) {
             round.cheatWinRound();
+            appendStatusMessage();
+            refreshBoard();
+        }
+    }
+
+    @FXML
+    private void handleUndoAction() {
+        if (round == null) {
+            return;
+        }
+        botTimer.stop();
+        this.pendingPlayCardIndex = -1;
+        this.pendingPlayIsDrawn = false;
+        this.lastDrawnCardRef = null;
+        setColorPickerVisible(false);
+        if (round.undo()) {
+            sortAllHands();
+            appendStatusMessage();
+            refreshBoard();
+        }
+    }
+
+    @FXML
+    private void handleRedoAction() {
+        if (round == null) {
+            return;
+        }
+        botTimer.stop();
+        this.pendingPlayCardIndex = -1;
+        this.pendingPlayIsDrawn = false;
+        this.lastDrawnCardRef = null;
+        setColorPickerVisible(false);
+        if (round.redo()) {
+            sortAllHands();
             appendStatusMessage();
             refreshBoard();
         }

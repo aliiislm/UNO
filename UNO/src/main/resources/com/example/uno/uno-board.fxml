@@ -149,6 +149,15 @@
                 <Button text="cheat_win_round"
                         onAction="#handleCheatWinRound"
                         style="-fx-background-color: #d84315; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;"/>
+                <Button fx:id="undoButton"
+                        text="Undo"
+                        onAction="#handleUndoAction"
+                        style="-fx-background-color: linear-gradient(to right, #ff9966, #ff5e62); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 10; -fx-padding: 8 14 8 14; -fx-cursor: hand;"/>
+
+                <Button fx:id="redoButton"
+                        text="Redo"
+                        onAction="#handleRedoAction"
+                        style="-fx-background-color: linear-gradient(to right, #4facfe, #00f2fe); -fx-text-fill: #102027; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 10; -fx-padding: 8 14 8 14; -fx-cursor: hand;"/>
             </HBox>
             <TextArea fx:id="logArea"
                       editable="false"

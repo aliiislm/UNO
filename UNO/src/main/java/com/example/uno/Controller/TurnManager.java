@@ -32,6 +32,34 @@ public class TurnManager {
         return currentNode.getData();
     }
 
+    public int getCurrentPlayerIndex() {
+        if (currentNode == null || players.isEmpty()) {
+            return -1;
+        }
+        Node<Player> runner = players.getHead();
+        int size = players.size();
+        for (int i = 0; i < size; i++) {
+            if (runner == currentNode) {
+                return i;
+            }
+            runner = runner.getNext();
+        }
+        return -1;
+    }
+
+    public void restoreState(int targetIndex, boolean clockwise) {
+        this.isClockwise = clockwise;
+        if (players.isEmpty() || targetIndex < 0 || targetIndex >= players.size()) {
+            this.currentNode = players.isEmpty() ? null : players.getHead();
+            return;
+        }
+        Node<Player> runner = players.getHead();
+        for (int i = 0; i < targetIndex; i++) {
+            runner = runner.getNext();
+        }
+        this.currentNode = runner;
+    }
+
     public Player peekNextPlayer() {
         if (currentNode == null || players.isEmpty()) {
             return null;
